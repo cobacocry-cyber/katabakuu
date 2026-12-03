@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ESCAPE ROOM: MISTERI RUANG ARSIP RAHASIA (Kata Baku SMA)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #05070B;
+      font-family: 'Press Start 2P', monospace;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at center, #0F172A 0%, #030508 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+
+    /* Retro Thriller Modal Overlay */
+    .vault-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(3, 6, 12, 0.88);
+      backdrop-filter: blur(3px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .vault-box {
+      background: #0B111E;
+      border: 4px solid #38BDF8;
+      box-shadow:
+        0 0 0 4px #0B111E,
+        0 0 0 8px #EF4444,
+        0 0 32px rgba(239, 68, 68, 0.45);
+      color: #F8FAFC;
+      width: 100%;
+      max-width: 750px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 20px;
+      border-radius: 6px;
+      line-height: 1.65;
+    }
+
+    .vault-title {
+      color: #FBBF24;
+      text-shadow: 3px 3px 0 #991B1B, -2px -2px 0 #0284C7;
+      text-align: center;
+      margin: 0 0 12px 0;
+      font-size: clamp(13px, 2.5vw, 20px);
+      line-height: 1.45;
+    }
+
+    .vault-subtitle {
+      color: #38BDF8;
+      text-align: center;
+      font-size: clamp(9px, 1.5vw, 11px);
+      margin-bottom: 16px;
+    }
+
+    .vault-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: #DC2626;
+      color: #FFFFFF;
+      border: 3px solid #F8FAFC;
+      box-shadow: 0 4px 0 #7F1D1D;
+      padding: 12px 18px;
+      font-size: clamp(10px, 1.7vw, 12px);
+      cursor: pointer;
+      border-radius: 4px;
+      transition: transform 0.08s ease, background 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .vault-btn:hover {
+      background: #EF4444;
+    }
+
+    .vault-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #7F1D1D;
+    }
+
+    .vault-btn.cyan {
+      background: #0284C7;
+      color: #FFFFFF;
+      box-shadow: 0 4px 0 #0C4A6E;
+    }
+
+    .vault-btn.cyan:hover {
+      background: #0EA5E9;
+    }
+
+    .vault-btn.gold {
+      background: #F59E0B;
+      color: #090D16;
+      box-shadow: 0 4px 0 #78350F;
+    }
+
+    /* Quiz Styling */
+    .clue-badge {
+      display: inline-block;
+      background: #F59E0B;
+      color: #090D16;
+      padding: 5px 10px;
+      font-size: 9px;
+      border: 2px solid #FFFFFF;
+    }
+
+    .clue-story {
+      font-size: clamp(9px, 1.5vw, 10px);
+      color: #94A3B8;
+      margin-top: 10px;
+      font-style: italic;
+    }
+
+    .quiz-question {
+      font-size: clamp(10px, 1.7vw, 12px);
+      color: #F8FAFC;
+      margin: 12px 0 16px 0;
+      line-height: 1.8;
+      background: #131C31;
+      padding: 14px;
+      border: 2px solid #38BDF8;
+      border-radius: 4px;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 620px) {
+      .quiz-options.two-col {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .option-btn {
+      font-family: 'Press Start 2P', monospace;
+      text-align: left;
+      background: #172038;
+      color: #F8FAFC;
+      border: 3px solid #475569;
+      padding: 12px;
+      font-size: clamp(9px, 1.5vw, 11px);
+      line-height: 1.6;
+      cursor: pointer;
+      border-radius: 4px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: all 0.1s;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #38BDF8;
+      background: #1E293B;
+      transform: translateX(3px);
+    }
+
+    .option-btn.correct {
+      background: #064E3B !important;
+      border-color: #34D399 !important;
+      color: #FFFFFF !important;
+    }
+
+    .option-btn.wrong {
+      background: #7F1D1D !important;
+      border-color: #F87171 !important;
+      color: #FFFFFF !important;
+    }
+
+    .option-key {
+      color: #FBBF24;
+      flex-shrink: 0;
+    }
+
+    .quiz-feedback {
+      margin-top: 16px;
+      padding: 12px;
+      border: 3px solid #FFFFFF;
+      font-size: clamp(9px, 1.5vw, 11px);
+      line-height: 1.75;
+      border-radius: 4px;
+    }
+
+    .quiz-feedback.success {
+      background: #052E22;
+      border-color: #34D399;
+      color: #CCFBF1;
+    }
+
+    .quiz-feedback.error {
+      background: #3B0814;
+      border-color: #F87171;
+      color: #FFE4E6;
+    }
+
+    /* Top-Right Utility Controls */
+    #top-controls {
+      position: absolute;
+      top: 72px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      font-family: 'Press Start 2P', monospace;
+      background: rgba(11, 17, 30, 0.88);
+      color: #38BDF8;
+      border: 2px solid #38BDF8;
+      padding: 7px 10px;
+      font-size: 9px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .mini-btn:hover {
+      background: #EF4444;
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+    }
+
+    /* Virtual On-Screen D-Pad & Action Controls */
+    #touch-controls {
+      position: absolute;
+      bottom: 16px;
+      left: 0;
+      right: 0;
+      padding: 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .dpad-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.82);
+      border: 3px solid #38BDF8;
+      box-shadow: 0 4px 0 #020617;
+      color: #F8FAFC;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .action-group {
+      pointer-events: auto;
+    }
+
+    .interact-btn {
+      width: 88px;
+      height: 88px;
+      border-radius: 50%;
+      background: rgba(220, 38, 38, 0.88);
+      border: 4px solid #FBBF24;
+      box-shadow: 0 5px 0 #450A0A, 0 0 18px rgba(251, 191, 36, 0.5);
+      color: #FFFFFF;
+      font-family: 'Press Start 2P', monospace;
+      font-size: 9px;
+      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .dpad-btn.pressed, .dpad-btn:active,
+    .interact-btn.pressed, .interact-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000000;
+      background: #FBBF24;
+      color: #090D16;
+    }
+
+    @media (min-width: 900px) {
+      .dpad-grid {
+        grid-template-columns: repeat(3, 46px);
+        grid-template-rows: repeat(3, 46px);
+        opacity: 0.75;
+      }
+      .dpad-btn {
+        width: 46px;
+        height: 46px;
+      }
+      .interact-btn {
+        width: 76px;
+        height: 76px;
+        opacity: 0.85;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0;
+      background: #131C31;
+      padding: 12px;
+      border: 2px solid #38BDF8;
+      font-size: 10px;
+      border-radius: 4px;
+    }
+
+    .stat-item span {
+      color: #FBBF24;
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top-Right Controls -->
+    <div id="top-controls">
+      <button id="btn-sound" class="mini-btn" title="Suara Latar & Efek">SFX: ON</button>
+      <button id="btn-reset" class="mini-btn" title="Ulang Misi">ULANG</button>
+    </div>
+
+    <!-- Virtual On-Screen D-Pad & Interact Button -->
+    <div id="touch-controls">
+      <div class="dpad-grid">
+        <div></div>
+        <button id="btn-up" class="dpad-btn" aria-label="Atas">&#9650;</button>
+        <div></div>
+        <button id="btn-left" class="dpad-btn" aria-label="Kiri">&#9664;</button>
+        <div></div>
+        <button id="btn-right" class="dpad-btn" aria-label="Kanan">&#9654;</button>
+        <div></div>
+        <button id="btn-down" class="dpad-btn" aria-label="Bawah">&#9660;</button>
+        <div></div>
+      </div>
+
+      <div class="action-group">
+        <button id="btn-interact" class="interact-btn" aria-label="Periksa Objek">
+          <span style="font-size:16px; margin-bottom:4px;">&#128269;</span>
+          <span>PERIKSA</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- START SCREEN OVERLAY -->
+    <div id="start-overlay" class="vault-overlay">
+      <div class="vault-box" style="text-align: center;">
+        <div style="color:#EF4444; font-size:10px; margin-bottom:8px;">&#9888; LOCKDOWN PROTOCOL AKTIF • BAHASA INDONESIA SMA</div>
+        <h1 class="vault-title">ESCAPE ROOM:<br>MISTERI RUANG ARSIP</h1>
+        <p class="vault-subtitle">MISI PENYELAMATAN: KATA BAKU &amp; TIDAK BAKU (KBBI / EYD V)</p>
+
+        <div style="text-align:left; font-size:10px; background:#131C31; border:2px solid #38BDF8; padding:14px; margin-bottom:18px; line-height:1.85; border-radius:4px;">
+          <div style="color:#FBBF24; margin-bottom:6px;">SITUASI DARURAT:</div>
+          <div>Kamu terjebak di dalam <span style="color:#38BDF8;">Ruang Arsip Rahasia</span>! Sistem keamanan otomatis akan mengunci oksigen dalam <span style="color:#EF4444;">04:00 MENIT</span>.</div>
+          <div style="margin-top:8px;">1. Jelajahi ruangan menggunakan senter &amp; periksa <span style="color:#FBBF24;">5 Stasiun Keamanan</span> (Terminal, Brankas, Lemari Arsip, Panel Laser, &amp; Dekoder Pintu).</div>
+          <div>2. Waspadai <span style="color:#EF4444;">Sinar Laser Patroli</span>! Menyentuhnya akan membunyikan alarm &amp; memangkas waktu <span style="color:#EF4444;">-15 detik</span>.</div>
+          <div>3. Buka seluruh <span style="color:#34D399;">5 Segel Kata Baku</span> untuk mematikan jaringan laser dan membuka <span style="color:#34D399;">PINTU KELUAR UTAMA</span>!</div>
+          <div style="margin-top:8px; color:#93C5FD;">KONTROL: WASD / Panah Bergerak • Spasi / E / Klik Objek untuk Periksa</div>
+        </div>
+
+        <button id="btn-start-game" class="vault-btn cyan">MULAI MISI ESCAPE &#9654;</button>
+      </div>
+    </div>
+
+    <!-- PUZZLE / CLUE POP-UP MODAL -->
+    <div id="quiz-overlay" class="vault-overlay hidden">
+      <div class="vault-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span id="clue-badge" class="clue-badge">STASIUN #1 • TERMINAL KEAMANAN</span>
+          <span style="font-size:10px; color:#38BDF8;">&#128274; ENKRIPSI BAHASA</span>
+        </div>
+
+        <div id="clue-story" class="clue-story"></div>
+
+        <div id="quiz-question" class="quiz-question"></div>
+
+        <div id="quiz-options" class="quiz-options"></div>
+
+        <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+
+        <div id="quiz-actions" style="margin-top:16px; text-align:right;" class="hidden">
+          <button id="btn-quiz-continue" class="vault-btn cyan">KEMBALI KE RUANGAN &#9654;</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER OVERLAY -->
+    <div id="gameover-overlay" class="vault-overlay hidden">
+      <div class="vault-box" style="text-align:center;">
+        <div style="color:#EF4444; font-size:11px; margin-bottom:8px;">SYSTEM LOCKDOWN COMPLETE!</div>
+        <h2 class="vault-title">WAKTU HABIS!<br>TERKUNCI DI RUANG ARSIP</h2>
+        <p style="font-size:10px; color:#FFE4E6; line-height:1.75; margin-bottom:16px;">
+          Pintu baja utama terkunci permanen sebelum seluruh segel Kata Baku berhasil dipecahkan.
+        </p>
+
+        <div class="stat-grid">
+          <div class="stat-item">SKOR INVESTIGASI<span id="go-score">00000</span></div>
+          <div class="stat-item">SEGEL TERBUKA<span id="go-solved">0 / 5</span></div>
+        </div>
+
+        <button id="btn-retry-game" class="vault-btn">ULANGI ESCAPE ROOM &#8635;</button>
+      </div>
+    </div>
+
+    <!-- VICTORY ESCAPE OVERLAY -->
+    <div id="victory-overlay" class="vault-overlay hidden">
+      <div class="vault-box" style="text-align:center;">
+        <div style="color:#34D399; font-size:11px; margin-bottom:8px;">VAULT DOOR UNLOCKED!</div>
+        <h2 class="vault-title">BERHASIL LOLOS!<br>MISTERI TERPECAHKAN</h2>
+        <p style="font-size:10px; color:#E0F2FE; line-height:1.75;">
+          Brilian! Kamu berhasil menonaktifkan sistem laser dan membuka pintu keluar dengan penguasaan <span style="color:#FBBF24;">Kata Baku &amp; Tidak Baku</span> SMA!
+        </p>
+
+        <div class="stat-grid">
+          <div class="stat-item">TOTAL SKOR<span id="final-score">00000</span></div>
+          <div class="stat-item">PREDIKAT DETEKTIF<span id="final-rank">S-RANK</span></div>
+          <div class="stat-item">SISA WAKTU<span id="final-time">00:00</span></div>
+          <div class="stat-item">SEGEL TERBUKA<span id="final-seals">5 / 5</span></div>
+        </div>
+
+        <button id="btn-play-again" class="vault-btn gold">MAIN LAGI &#8635;</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * ESCAPE ROOM: MISTERI RUANG ARSIP RAHASIA (KATA BAKU & TIDAK BAKU - SMA)
+     * Atmospheric 2D Top-Down Thriller Escape Room + Web Audio Synthesizer
+     * =========================================================================
+     */
+
+    // =========================================================================
+    // 1. WEB AUDIO API RETRO THRILLER SYNTHESIZER
+    // =========================================================================
+    class VaultAudio {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, duration, type = 'sine', volume = 0.08, slideTo = null, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), now + duration);
+        }
+
+        gain.gain.setValueAtTime(volume, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      footstep() {
+        this.playTone(95 + Math.random() * 25, 0.045, 'triangle', 0.035, 50);
+      }
+
+      tick(urgent = false) {
+        if (urgent) {
+          this.playTone(880, 0.06, 'square', 0.055, 660);
+        } else {
+          this.playTone(320, 0.03, 'sine', 0.025, 220);
+        }
+      }
+
+      terminalOpen() {
+        this.playTone(440, 0.07, 'square', 0.08, null, 0);
+        this.playTone(660, 0.11, 'square', 0.08, null, 0.07);
+      }
+
+      sealUnlocked() {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((f, idx) => {
+          this.playTone(f, 0.13, 'triangle', 0.12, null, idx * 0.075);
+        });
+      }
+
+      laserAlarm() {
+        this.playTone(760, 0.16, 'sawtooth', 0.15, 340, 0);
+        this.playTone(760, 0.18, 'sawtooth', 0.15, 300, 0.17);
+      }
+
+      wrongCode() {
+        this.playTone(190, 0.22, 'sawtooth', 0.13, 130, 0);
+        this.playTone(145, 0.28, 'sawtooth', 0.13, 95, 0.22);
+      }
+
+      vaultDoorOpen() {
+        this.playTone(110, 0.45, 'sawtooth', 0.14, 65, 0);
+        const fanfare = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+        fanfare.forEach((f, idx) => {
+          this.playTone(f, 0.18, 'square', 0.12, null, 0.35 + idx * 0.11);
+        });
+      }
+    }
+
+    const sfx = new VaultAudio();
+
+    // =========================================================================
+    // 2. BANK TEKA-TEKI ESCAPE ROOM (5 STASIUN - KATA BAKU & TIDAK BAKU SMA)
+    // =========================================================================
+    const PUZZLE_STATIONS_DATA = [
+      {
+        id: 0,
+        codeName: "TERMINAL KOMPUTER",
+        badge: "SEGEL #1 • TERMINAL KOMPUTER KEAMANAN",
+        story: "Layar monitor berkedip merah: 'MASUKKAN KATA SANDI BAKU UNTUK MEMBUKA LOG AKSES PERTAMA.'",
+        question: "Manakah kosakata di bawah ini yang merupakan bentuk KATA BAKU sesuai KBBI dan EYD V?",
+        options: [
+          "Apotik",
+          "Praktek",
+          "Analisis",
+          "Resiko"
+        ],
+        correctAnswer: "Analisis",
+        explanation: "Kata baku yang tepat adalah 'analisis' (bukan analisa). Bentuk baku untuk opsi lain adalah apotek, praktik, dan risiko."
+      },
+      {
+        id: 1,
+        codeName: "BRANKAS BESI TUA",
+        badge: "SEGEL #2 • BRANKAS BESI RAHASIA",
+        story: "Sebuah catatan sobek terselip di kunci kombinasi brankas dengan satu kata yang hilang...",
+        question: "Lengkapi kalimat dokumen berikut dengan kata baku yang tepat:\n\"Seluruh peneliti wajib mencatat setiap ... laboratorium ke dalam buku log resmi.\"",
+        options: [
+          "aktifitas",
+          "aktivitas",
+          "aktipitas",
+          "aktiviti"
+        ],
+        correctAnswer: "aktivitas",
+        explanation: "Sesuai kaidah penyerapan bahasa asing (-ity menjadi -itas), bentuk bakunya adalah 'aktivitas' (menggunakan huruf 'v', bukan 'f')."
+      },
+      {
+        id: 2,
+        codeName: "LEMARI ARSIP RAHASIA",
+        badge: "SEGEL #3 • LEMARI ARSIP TERTUTUP",
+        story: "Berkas rahasia di dalam laci besi ini memuat empat laporan investigasi, tetapi hanya satu yang bebas kesalahan ejaan.",
+        question: "Manakah kalimat laporan berikut yang SELURUH kosakatanya menggunakan KATA BAKU secara tepat?",
+        options: [
+          "Atlet nasional itu telah mendapat ijin resmi dari pelatih.",
+          "Jadwal pemeriksaan diubah sesuai nasehat tim ahli.",
+          "Atlet itu memperoleh izin bertanding sesuai jadwal resmi.",
+          "Nasehat kepala arsip sangat memotivasi para atlit muda."
+        ],
+        correctAnswer: "Atlet itu memperoleh izin bertanding sesuai jadwal resmi.",
+        explanation: "Kalimat tersebut sepenuhnya baku: 'atlet' (bukan atlit), 'izin' (bukan ijin), dan 'jadwal' (bukan jadual). Bentuk baku lainnya adalah 'nasihat'."
+      },
+      {
+        id: 3,
+        codeName: "PANEL KONTROL LASER",
+        badge: "SEGEL #4 • PANEL KONTROL GRID LASER",
+        story: "Kabel tegangan tinggi terhubung ke jaringan laser merah! Pilih tiga kata serapan baku untuk memutus aliran listrik laser!",
+        question: "Cermati deretan kata serapan berikut! Manakah kelompok kata yang SELURUHNYA merupakan bentuk BAKU?",
+        options: [
+          "sekedar, hirarki, diagnosa",
+          "sekadar, hierarki, diagnosis",
+          "sekadar, hirarki, diagnosis",
+          "sekedar, hierarki, diagnosa"
+        ],
+        correctAnswer: "sekadar, hierarki, diagnosis",
+        explanation: "Bentuk baku dalam KBBI adalah 'sekadar' (dari kata dasar kadar), 'hierarki' (mempertahankan vokal 'ie'), dan 'diagnosis' (bukan diagnosa)."
+      },
+      {
+        id: 4,
+        codeName: "DEKODER BIOMETRIK",
+        badge: "SEGEL #5 • DEKODER PINTU UTAMA (HOTS)",
+        story: "Segel terakhir sebelum pintu keluar terbuka! Temukan satu kata tidak baku yang menyusup di naskah protokol akhir.",
+        question: "Bacalah kutipan naskah resmi berikut:\n\"Tim peneliti berupaya mengubah (1) metode (2) observasi agar hasil laporan menjadi lebih efektif dan komplit (3) sesuai hipotesis (4).\"\nKata TIDAK BAKU dalam paragraf tersebut ditunjukkan oleh nomor...",
+        options: [
+          "(1) mengubah",
+          "(2) metode",
+          "(3) komplit",
+          "(4) hipotesis"
+        ],
+        correctAnswer: "(3) komplit",
+        explanation: "Kata (3) 'komplit' adalah bentuk tidak baku; bentuk bakunya adalah 'komplet'. Sementara 'mengubah' (meN- + ubah), 'metode', dan 'hipotesis' sudah baku."
+      }
+    ];
+
+    // =========================================================================
+    // 3. ROOM ARCHITECTURE & COORDINATE SYSTEM (LOGICAL 900 x 620)
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const ROOM_W = 900;
+    const ROOM_H = 620;
+    const WALL_T = 56;
+
+    // Game State
+    const state = {
+      mode: 'START', // 'START', 'EXPLORE', 'QUIZ', 'VICTORY', 'GAMEOVER'
+      timeLeft: 240, // 4:00 minutes (240 seconds)
+      timeAcc: 0,
+      score: 0,
+      solvedCount: 0,
+      animFrame: 0,
+      animTimer: 0,
+      redFlash: 0,
+      alarmCooldown: 0,
+      footstepTimer: 0,
+      bannerMsg: '',
+      bannerTimer: 0,
+      activeStation: null,
+      currentShuffledOptions: [],
+      selectedOptionIdx: null,
+      answeredCorrectly: false
+    };
+
+    // Player Detective Entity
+    const player = {
+      x: 450,
+      y: 490,
+      radius: 15,
+      speed: 215,
+      facingX: 0,
+      facingY: -1,
+      walkCycle: 0,
+      targetPoint: null // For click/tap-to-move
+    };
+
+    // Controls State
+    const keys = {
+      up: false,
+      down: false,
+      left: false,
+      right: false
+    };
+
+    // Interactive Stations inside the Secret Archive Room
+    let stations = [];
+    // Solid Decorative Furniture (Bookshelves, Center Research Table)
+    const furniture = [
+      { x: 115, y: 120, w: 120, h: 46, label: 'RAK BUKU KUNO', type: 'bookshelf' },
+      { x: 665, y: 120, w: 120, h: 46, label: 'RAK MANUSKRIP', type: 'bookshelf' },
+      { x: 365, y: 285, w: 170, h: 74, label: 'MEJA ANALISIS PUSAT', type: 'table' }
+    ];
+
+    // Moving Security Laser Sweeps (Patrolling beams inside the room)
+    let patrolLasers = [];
+
+    // Main Exit Vault Door (Top Center)
+    const exitDoor = {
+      x: 380,
+      y: 8,
+      w: 140,
+      h: 52
+    };
+
+    let floatingTexts = [];
+    let particles = [];
+
+    function initRoomEntities() {
+      stations = [
+        {
+          ...PUZZLE_STATIONS_DATA[0],
+          x: 135,
+          y: 255,
+          w: 64,
+          h: 54,
+          solved: false,
+          color: '#38BDF8',
+          iconType: 'computer'
+        },
+        {
+          ...PUZZLE_STATIONS_DATA[1],
+          x: 135,
+          y: 455,
+          w: 64,
+          h: 56,
+          solved: false,
+          color: '#F59E0B',
+          iconType: 'safe'
+        },
+        {
+          ...PUZZLE_STATIONS_DATA[2],
+          x: 700,
+          y: 255,
+          w: 64,
+          h: 58,
+          solved: false,
+          color: '#A855F7',
+          iconType: 'cabinet'
+        },
+        {
+          ...PUZZLE_STATIONS_DATA[3],
+          x: 700,
+          y: 455,
+          w: 64,
+          h: 54,
+          solved: false,
+          color: '#EF4444',
+          iconType: 'laserPanel'
+        },
+        {
+          ...PUZZLE_STATIONS_DATA[4],
+          x: 418,
+          y: 125,
+          w: 64,
+          h: 50,
+          solved: false,
+          color: '#10B981',
+          iconType: 'biometric'
+        }
+      ];
+
+      patrolLasers = [
+        {
+          axis: 'x',
+          pos: 270,
+          min: 255,
+          max: 345,
+          speed: 58,
+          dir: 1,
+          y1: WALL_T,
+          y2: ROOM_H - WALL_T,
+          active: true
+        },
+        {
+          axis: 'x',
+          pos: 630,
+          min: 555,
+          max: 645,
+          speed: 58,
+          dir: -1,
+          y1: WALL_T,
+          y2: ROOM_H - WALL_T,
+          active: true
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 4. RESPONSIVE SCALING & COORDINATE MAPPING
+    // =========================================================================
+    let renderScale = 1;
+    let offsetX = 0;
+    let offsetY = 0;
+
+    function resizeCanvas() {
+      const wrapper = document.getElementById('game-wrapper');
+      const rect = wrapper.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+
+      const scaleX = canvas.width / ROOM_W;
+      const scaleY = canvas.height / ROOM_H;
+      renderScale = Math.min(scaleX, scaleY) * 0.96;
+      offsetX = (canvas.width - ROOM_W * renderScale) / 2;
+      offsetY = (canvas.height - ROOM_H * renderScale) / 2;
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function screenToRoom(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - offsetX) / renderScale,
+        y: (sy - offsetY) / renderScale
+      };
+    }
+
+    // =========================================================================
+    // 5. GAME FLOW & PUZZLE INTERACTION
+    // =========================================================================
+    function resetGame() {
+      state.mode = 'EXPLORE';
+      state.timeLeft = 240; // 4 minutes
+      state.timeAcc = 0;
+      state.score = 0;
+      state.solvedCount = 0;
+      state.redFlash = 0;
+      state.alarmCooldown = 0;
+      state.bannerMsg = 'PERIKSA 5 STASIUN KEAMANAN UNTUK MEMBUKA PINTU!';
+      state.bannerTimer = 3.5;
+      state.activeStation = null;
+
+      player.x = 450;
+      player.y = 505;
+      player.facingX = 0;
+      player.facingY = -1;
+      player.targetPoint = null;
+
+      floatingTexts = [];
+      particles = [];
+      initRoomEntities();
+      hideAllOverlays();
+    }
+
+    function hideAllOverlays() {
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      document.getElementById('victory-overlay').classList.add('hidden');
+    }
+
+    function showBanner(msg, duration = 2.8) {
+      state.bannerMsg = msg;
+      state.bannerTimer = duration;
+    }
+
+    function addFloatingText(x, y, text, color = '#FBBF24') {
+      floatingTexts.push({ x, y, text, color, life: 1.35 });
+    }
+
+    function getNearestInteractable() {
+      let nearest = null;
+      let minDist = 86;
+
+      // Check 5 Puzzle Stations
+      stations.forEach(st => {
+        const cx = st.x + st.w / 2;
+        const cy = st.y + st.h / 2;
+        const d = Math.hypot(player.x - cx, player.y - cy);
+        if (d < minDist) {
+          minDist = d;
+          nearest = { kind: 'station', obj: st, dist: d };
+        }
+      });
+
+      // Check Main Exit Door
+      const doorCx = exitDoor.x + exitDoor.w / 2;
+      const doorCy = exitDoor.y + exitDoor.h + 15;
+      const doorDist = Math.hypot(player.x - doorCx, player.y - doorCy);
+      if (doorDist < 78) {
+        nearest = { kind: 'door', obj: exitDoor, dist: doorDist };
+      }
+
+      return nearest;
+    }
+
+    function triggerInteract() {
+      if (state.mode !== 'EXPLORE') return;
+      const target = getNearestInteractable();
+
+      if (!target) {
+        showBanner('DEKATI TERMINAL, BRANKAS, ATAU PINTU UNTUK MEMERIKSA!', 2.0);
+        return;
+      }
+
+      if (target.kind === 'door') {
+        if (state.solvedCount >= 5) {
+          triggerVictory();
+        } else {
+          sfx.wrongCode();
+          showBanner(`PINTU TERKUNCI! BUKA ${5 - state.solvedCount} SEGEL LAGI!`, 2.6);
+        }
+        return;
+      }
+
+      if (target.kind === 'station') {
+        const st = target.obj;
+        if (st.solved) {
+          showBanner(`${st.codeName} SUDAH TERBUKA [AMAN]`, 2.0);
+          return;
+        }
+        openPuzzleModal(st);
+      }
+    }
+
+    function openPuzzleModal(station) {
+      state.mode = 'QUIZ';
+      state.activeStation = station;
+      state.selectedOptionIdx = null;
+      state.answeredCorrectly = false;
+      player.targetPoint = null;
+
+      keys.up = keys.down = keys.left = keys.right = false;
+      sfx.terminalOpen();
+
+      const shuffled = [...station.options].sort(() => Math.random() - 0.5);
+      state.currentShuffledOptions = shuffled;
+
+      document.getElementById('clue-badge').textContent = station.badge;
+      document.getElementById('clue-story').textContent = station.story;
+      document.getElementById('quiz-question').innerHTML = station.question.replace(/\n/g, '<br>');
+
+      const optionsEl = document.getElementById('quiz-options');
+      optionsEl.innerHTML = '';
+      const isShort = shuffled.every(opt => opt.length <= 24);
+      optionsEl.className = isShort ? 'quiz-options two-col' : 'quiz-options';
+
+      const letters = ['A', 'B', 'C', 'D'];
+      shuffled.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerHTML = `<span class="option-key">${letters[idx]}.</span><span>${optText}</span>`;
+        btn.addEventListener('click', () => submitPuzzleAnswer(idx));
+        optionsEl.appendChild(btn);
+      });
+
+      const feedbackEl = document.getElementById('quiz-feedback');
+      feedbackEl.classList.add('hidden');
+      feedbackEl.className = 'quiz-feedback hidden';
+
+      document.getElementById('quiz-actions').classList.add('hidden');
+      document.getElementById('quiz-overlay').classList.remove('hidden');
+    }
+
+    function submitPuzzleAnswer(chosenIdx) {
+      if (state.selectedOptionIdx !== null) return;
+      state.selectedOptionIdx = chosenIdx;
+
+      const st = state.activeStation;
+      const chosenText = state.currentShuffledOptions[chosenIdx];
+      const isCorrect = chosenText === st.correctAnswer;
+      const btns = document.querySelectorAll('#quiz-options .option-btn');
+      const feedbackEl = document.getElementById('quiz-feedback');
+      const actionsEl = document.getElementById('quiz-actions');
+      const continueBtn = document.getElementById('btn-quiz-continue');
+
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (state.currentShuffledOptions[i] === st.correctAnswer) {
+          b.classList.add('correct');
+        } else if (i === chosenIdx) {
+          b.classList.add('wrong');
+        }
+      });
+
+      if (isCorrect) {
+        state.answeredCorrectly = true;
+        st.solved = true;
+        state.solvedCount++;
+        state.score += 1000;
+
+        // If Station #4 (Laser Control Panel) is solved, deactivate room laser grid!
+        if (st.id === 3) {
+          patrolLasers.forEach(l => l.active = false);
+        }
+
+        sfx.sealUnlocked();
+        spawnUnlockSparks(st.x + st.w / 2, st.y + st.h / 2);
+        addFloatingText(st.x + st.w / 2, st.y - 10, 'SEGEL TERBUKA! +1000', '#34D399');
+
+        let bonusMsg = '';
+        if (st.id === 3) {
+          bonusMsg = '<div style="color:#38BDF8; margin-top:6px;">&#9889; SISTEM LASER PATROLI RUANGAN DINONAKTIFKAN!</div>';
+        }
+        if (state.solvedCount === 5) {
+          bonusMsg += '<div style="color:#FBBF24; margin-top:6px;">&#128275; SELURUH 5 SEGEL TERBUKA! PINTU KELUAR UTAMA DI UTARA TELAH TERBUKA!</div>';
+        }
+
+        feedbackEl.className = 'quiz-feedback success';
+        feedbackEl.innerHTML = `
+          <div style="color:#34D399; margin-bottom:6px;">&#10004; SANDI BAHASA TERVERIFIKASI! (+1000 SKOR)</div>
+          <div>${st.explanation}</div>
+          ${bonusMsg}
+        `;
+        continueBtn.textContent = state.solvedCount === 5 ? 'MENUJU PINTU KELUAR ▶️' : 'LANJUT EKSPLORASI ▶️';
+        continueBtn.className = 'vault-btn cyan';
+      } else {
+        state.answeredCorrectly = false;
+        state.timeLeft = Math.max(5, state.timeLeft - 15);
+        state.redFlash = 0.6;
+        sfx.wrongCode();
+
+        feedbackEl.className = 'quiz-feedback error';
+        feedbackEl.innerHTML = `
+          <div style="color:#F87171; margin-bottom:6px;">&#9888; AKSES DITOLAK! PENALTI KEAMANAN (-15 DETIK)</div>
+          <div>${st.explanation}</div>
+          <div style="margin-top:8px; color:#FBBF24;">Kembali ke ruangan dan coba buka kembali stasiun ini!</div>
+        `;
+        continueBtn.textContent = 'TUTUP TERMINAL ↺';
+        continueBtn.className = 'vault-btn gold';
+      }
+
+      feedbackEl.classList.remove('hidden');
+      actionsEl.classList.remove('hidden');
+    }
+
+    function closePuzzleModal() {
+      document.getElementById('quiz-overlay').classList.add('hidden');
+      state.mode = 'EXPLORE';
+
+      if (state.answeredCorrectly) {
+        if (state.solvedCount === 5) {
+          showBanner('SEMUA SEGEL TERBUKA! MENUJU PINTU KELUAR DI ATAS!', 3.6);
+        } else if (state.activeStation && state.activeStation.id === 3) {
+          showBanner('GRID LASER MATI! CARI SISA SEGEL YANG TERKUNCI!', 3.0);
+        } else {
+          showBanner(`SEGEL TERBUKA (${state.solvedCount}/5)! LANJUTKAN PENCARIAN!`, 2.5);
+        }
+      } else {
+        showBanner('PENALTI -15 DETIK! PERIKSA KEMBALI STASIUN TERSEBUT!', 2.6);
+      }
+    }
+
+    // =========================================================================
+    // 6. REAL-TIME EXPLORATION, COLLISION & LASER HAZARD UPDATE
+    // =========================================================================
+    function update(dt) {
+      state.animTimer += dt;
+      if (state.animTimer >= 0.16) {
+        state.animTimer = 0;
+        state.animFrame = (state.animFrame + 1) % 4;
+      }
+
+      if (state.redFlash > 0) state.redFlash = Math.max(0, state.redFlash - dt * 1.6);
+      if (state.alarmCooldown > 0) state.alarmCooldown = Math.max(0, state.alarmCooldown - dt);
+      if (state.bannerTimer > 0) state.bannerTimer -= dt;
+
+      floatingTexts.forEach(ft => {
+        ft.y -= 32 * dt;
+        ft.life -= dt;
+      });
+      floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+      particles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+      });
+      particles = particles.filter(p => p.life > 0);
+
+      if (state.mode !== 'EXPLORE') return;
+
+      // Countdown Clock (Ticking Audio every second)
+      state.timeAcc += dt;
+      if (state.timeAcc >= 1.0) {
+        state.timeAcc -= 1.0;
+        state.timeLeft--;
+        sfx.tick(state.timeLeft <= 45);
+        if (state.timeLeft <= 0) {
+          state.timeLeft = 0;
+          triggerGameOver();
+          return;
+        }
+      }
+
+      // Movement Input (Keyboard D-Pad or Click/Tap Target)
+      let vx = 0;
+      let vy = 0;
+      if (keys.left) vx -= 1;
+      if (keys.right) vx += 1;
+      if (keys.up) vy -= 1;
+      if (keys.down) vy += 1;
+
+      if (vx !== 0 || vy !== 0) {
+        player.targetPoint = null;
+        const len = Math.hypot(vx, vy);
+        vx /= len;
+        vy /= len;
+      } else if (player.targetPoint) {
+        const dx = player.targetPoint.x - player.x;
+        const dy = player.targetPoint.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 8) {
+          vx = dx / dist;
+          vy = dy / dist;
+        } else {
+          player.targetPoint = null;
+        }
+      }
+
+      if (vx !== 0 || vy !== 0) {
+        player.facingX = vx;
+        player.facingY = vy;
+        player.walkCycle += dt * 10;
+
+        state.footstepTimer -= dt;
+        if (state.footstepTimer <= 0) {
+          state.footstepTimer = 0.28;
+          sfx.footstep();
+        }
+
+        const nextX = player.x + vx * player.speed * dt;
+        const nextY = player.y + vy * player.speed * dt;
+
+        if (!collidesWithRoom(nextX, player.y)) player.x = nextX;
+        if (!collidesWithRoom(player.x, nextY)) player.y = nextY;
+      } else {
+        player.walkCycle = 0;
+      }
+
+      // Update Moving Security Patrol Lasers
+      patrolLasers.forEach(laser => {
+        if (!laser.active) return;
+        laser.pos += laser.speed * laser.dir * dt;
+        if (laser.pos >= laser.max) {
+          laser.pos = laser.max;
+          laser.dir = -1;
+        } else if (laser.pos <= laser.min) {
+          laser.pos = laser.min;
+          laser.dir = 1;
+        }
+
+        // Check Laser Hit on Player
+        if (state.alarmCooldown <= 0) {
+          if (Math.abs(player.x - laser.pos) < player.radius - 2 &&
+              player.y > laser.y1 && player.y < laser.y2) {
+            state.alarmCooldown = 2.0;
+            state.redFlash = 0.85;
+            state.timeLeft = Math.max(1, state.timeLeft - 15);
+            sfx.laserAlarm();
+            addFloatingText(player.x, player.y - 28, 'TERKENA LASER! -15 DETIK', '#EF4444');
+            showBanner('ALARM LASER BERBUNYI! -15 DETIK! MATIKAN DI PANEL KANAN BAWAH!', 2.8);
+          }
+        }
+      });
+
+      // Auto-escape if all 5 seals are unlocked and player walks right up to the Exit Door
+      if (state.solvedCount >= 5) {
+        const doorCx = exitDoor.x + exitDoor.w / 2;
+        if (Math.abs(player.x - doorCx) < 48 && player.y <= WALL_T + 26) {
+          triggerVictory();
+        }
+      }
+    }
+
+    function collidesWithRoom(px, py) {
+      const r = player.radius;
+      // Outer walls
+      if (px - r < WALL_T || px + r > ROOM_W - WALL_T ||
+          py - r < WALL_T || py + r > ROOM_H - WALL_T) {
+        return true;
+      }
+
+      // Furniture boxes
+      for (const f of furniture) {
+        if (circleRectOverlap(px, py, r, f.x, f.y, f.w, f.h)) return true;
+      }
+
+      // 5 Stations boxes
+      for (const st of stations) {
+        if (circleRectOverlap(px, py, r, st.x, st.y, st.w, st.h)) return true;
+      }
+
+      return false;
+    }
+
+    function circleRectOverlap(cx, cy, cr, rx, ry, rw, rh) {
+      const closestX = Math.max(rx, Math.min(cx, rx + rw));
+      const closestY = Math.max(ry, Math.min(cy, ry + rh));
+      const dx = cx - closestX;
+      const dy = cy - closestY;
+      return (dx * dx + dy * dy) < (cr * cr);
+    }
+
+    function spawnUnlockSparks(x, y) {
+      for (let i = 0; i < 20; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 45 + Math.random() * 120;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          color: i % 2 === 0 ? '#34D399' : '#FBBF24',
+          life: 0.55
+        });
+      }
+    }
+
+    function formatTime(secs) {
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function triggerGameOver() {
+      state.mode = 'GAMEOVER';
+      sfx.laserAlarm();
+      document.getElementById('go-score').textContent = String(state.score).padStart(5, '0');
+      document.getElementById('go-solved').textContent = `${state.solvedCount} / 5`;
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+    }
+
+    function triggerVictory() {
+      state.mode = 'VICTORY';
+      sfx.vaultDoorOpen();
+
+      const timeBonus = state.timeLeft * 15;
+      state.score += timeBonus;
+
+      let rank = 'AGEN BAHASA A-RANK';
+      if (state.timeLeft >= 120) {
+        rank = 'DETEKTIF KBBI S-RANK';
+      } else if (state.timeLeft < 45) {
+        rank = 'PENYINTAS EYD B-RANK';
+      }
+
+      document.getElementById('final-score').textContent = String(state.score).padStart(5, '0');
+      document.getElementById('final-rank').textContent = rank;
+      document.getElementById('final-time').textContent = formatTime(state.timeLeft);
+      document.getElementById('final-seals').textContent = '5 / 5';
+      document.getElementById('victory-overlay').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 7. ATMOSPHERIC ESCAPE ROOM RENDERER (FLASHLIGHT + RETRO PIXEL ART)
+    // =========================================================================
+    function render() {
+      const W = canvas.width;
+      const H = canvas.height;
+
+      ctx.fillStyle = '#030508';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(renderScale, renderScale);
+
+      // 1. Secret Archive Tiled Floor
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(WALL_T, WALL_T, ROOM_W - WALL_T * 2, ROOM_H - WALL_T * 2);
+
+      const tileSize = 44;
+      for (let y = WALL_T; y < ROOM_H - WALL_T; y += tileSize) {
+        for (let x = WALL_T; x < ROOM_W - WALL_T; x += tileSize) {
+          const isEven = ((Math.floor(x / tileSize) + Math.floor(y / tileSize)) % 2 === 0);
+          ctx.fillStyle = isEven ? '#162033' : '#111928';
+          ctx.fillRect(x, y, tileSize, tileSize);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, tileSize, tileSize);
+        }
+      }
+
+      // Subtle Floor Hazard Markings near Exit
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      ctx.fillRect(exitDoor.x - 10, WALL_T, exitDoor.w + 20, 38);
+
+      // 2. Reinforced Steel Walls
+      ctx.fillStyle = '#1E293B';
+      ctx.fillRect(0, 0, ROOM_W, WALL_T); // Top
+      ctx.fillRect(0, ROOM_H - WALL_T, ROOM_W, WALL_T); // Bottom
+      ctx.fillRect(0, 0, WALL_T, ROOM_H); // Left
+      ctx.fillRect(ROOM_W - WALL_T, 0, WALL_T, ROOM_H); // Right
+
+      // Wall Trim & Rivets
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(WALL_T, WALL_T, ROOM_W - WALL_T * 2, ROOM_H - WALL_T * 2);
+
+      // 3. Main Exit Vault Door & 5 Security Seal LEDs
+      drawExitDoor();
+
+      // 4. Decorative Furniture (Bookshelves & Center Research Table)
+      furniture.forEach(f => drawFurniture(f));
+
+      // 5. 5 Interactive Puzzle Stations
+      const nearest = getNearestInteractable();
+      stations.forEach(st => {
+        const isHighlighted = nearest && nearest.kind === 'station' && nearest.obj.id === st.id;
+        drawStation(st, isHighlighted);
+      });
+
+      // 6. Click-to-Move Destination Marker
+      if (player.targetPoint) {
+        ctx.strokeStyle = '#38BDF8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(player.targetPoint.x, player.targetPoint.y, 8 + (state.animFrame % 2) * 3, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // 7. Player Detective Sprite
+      drawPlayer();
+
+      // 8. Moving Red Security Lasers
+      patrolLasers.forEach(laser => {
+        if (!laser.active) return;
+        const glowW = 8 + (state.animFrame % 2) * 4;
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+        ctx.fillRect(laser.pos - glowW / 2, laser.y1, glowW, laser.y2 - laser.y1);
+
+        ctx.fillStyle = '#EF4444';
+        ctx.fillRect(laser.pos - 1.5, laser.y1, 3, laser.y2 - laser.y1);
+
+        // Emitter nodes on top and bottom walls
+        ctx.fillStyle = '#0F172A';
+        ctx.fillRect(laser.pos - 8, laser.y1 - 6, 16, 8);
+        ctx.fillRect(laser.pos - 8, laser.y2 - 2, 16, 8);
+      });
+
+      // 9. Atmospheric Flashlight & Dark Room Vignette Lighting
+      drawRoomLighting();
+
+      // 10. Particles & Floating Texts (rendered bright above darkness)
+      particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - 3, p.y - 3, 6, 6);
+      });
+
+      floatingTexts.forEach(ft => {
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      });
+
+      // Red Alarm Flash Overlay
+      if (state.redFlash > 0) {
+        ctx.fillStyle = `rgba(239, 68, 68, ${state.redFlash * 0.35})`;
+        ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+      }
+
+      ctx.restore();
+
+      // 11. Top HUD & Alert Banner (Screen Space)
+      drawHUD(W);
+      if (state.bannerTimer > 0 && state.bannerMsg) {
+        drawBanner(W, state.bannerMsg);
+      }
+    }
+
+    function drawExitDoor() {
+      const isOpen = state.solvedCount >= 5;
+      const { x, y, w, h } = exitDoor;
+
+      // Door Frame
+      ctx.fillStyle = '#090D16';
+      ctx.fillRect(x - 6, y, w + 12, h + 4);
+
+      if (isOpen) {
+        // Open glowing emerald exit portal!
+        ctx.fillStyle = '#065F46';
+        ctx.fillRect(x, y + 6, w, h - 4);
+        ctx.fillStyle = '#34D399';
+        ctx.font = '10px "Press Start 2P", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('KELUAR >>', x + w / 2, y + 34);
+      } else {
+        // Heavy Locked Steel Vault Door
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(x, y + 6, w, h - 4);
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 4, y + 10, w / 2 - 6, h - 12);
+        ctx.strokeRect(x + w / 2 + 2, y + 10, w / 2 - 6, h - 12);
+
+        ctx.font = '8px "Press Start 2P", monospace';
+        ctx.fillStyle = '#EF4444';
+        ctx.textAlign = 'center';
+        ctx.fillText('TERKUNCI', x + w / 2, y + 34);
+      }
+
+      // 5 Security Seal LED Indicators above the Exit Door
+      const ledSpacing = 24;
+      const startLedX = x + w / 2 - (ledSpacing * 2);
+      for (let i = 0; i < 5; i++) {
+        const unlocked = stations[i] && stations[i].solved;
+        ctx.fillStyle = unlocked ? '#34D399' : '#EF4444';
+        ctx.beginPath();
+        ctx.arc(startLedX + i * ledSpacing, y + 14, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#090D16';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    function drawFurniture(f) {
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(f.x, f.y, f.w, f.h);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(f.x, f.y, f.w, f.h);
+
+      if (f.type === 'bookshelf') {
+        // Colorful book spines
+        const colors = ['#EF4444', '#38BDF8', '#FBBF24', '#34D399', '#A855F7'];
+        for (let bx = f.x + 8; bx < f.x + f.w - 10; bx += 10) {
+          ctx.fillStyle = colors[(bx / 10) % colors.length];
+          ctx.fillRect(bx, f.y + 8, 7, f.h - 16);
+        }
+      } else {
+        // Research Table with blueprints & magnifying glass
+        ctx.fillStyle = '#1E293B';
+        ctx.fillRect(f.x + 6, f.y + 6, f.w - 12, f.h - 12);
+        ctx.fillStyle = '#E0F2FE';
+        ctx.fillRect(f.x + 22, f.y + 18, 36, 28);
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillRect(f.x + 95, f.y + 22, 24, 18);
+      }
+    }
+
+    function drawStation(st, isHighlighted) {
+      const cx = st.x + st.w / 2;
+      const cy = st.y + st.h / 2;
+
+      // Pulsing interaction aura if unsolved
+      if (!st.solved) {
+        const pulse = 4 + (state.animFrame % 2) * 3;
+        ctx.strokeStyle = isHighlighted ? '#FBBF24' : st.color;
+        ctx.lineWidth = isHighlighted ? 3 : 2;
+        ctx.strokeRect(st.x - pulse, st.y - pulse, st.w + pulse * 2, st.h + pulse * 2);
+      }
+
+      // Station Base
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(st.x, st.y, st.w, st.h);
+      ctx.strokeStyle = st.solved ? '#34D399' : st.color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(st.x, st.y, st.w, st.h);
+
+      // Detailed Pixel Icon per Station
+      if (st.iconType === 'computer') {
+        ctx.fillStyle = st.solved ? '#065F46' : '#0284C7';
+        ctx.fillRect(st.x + 12, st.y + 10, st.w - 24, 24);
+        ctx.fillStyle = '#94A3B8';
+        ctx.fillRect(st.x + 16, st.y + 38, st.w - 32, 8);
+      } else if (st.iconType === 'safe') {
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (st.iconType === 'cabinet') {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(st.x + 10, st.y + 8, st.w - 20, 16);
+        ctx.fillRect(st.x + 10, st.y + 28, st.w - 20, 16);
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillRect(cx - 6, st.y + 14, 12, 4);
+        ctx.fillRect(cx - 6, st.y + 34, 12, 4);
+      } else if (st.iconType === 'laserPanel') {
+        ctx.fillStyle = st.solved ? '#34D399' : '#EF4444';
+        ctx.fillRect(st.x + 14, st.y + 12, 14, 14);
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillRect(st.x + 36, st.y + 12, 14, 14);
+        ctx.fillStyle = '#64748B';
+        ctx.fillRect(st.x + 14, st.y + 32, 36, 10);
+      } else if (st.iconType === 'biometric') {
+        ctx.fillStyle = st.solved ? '#34D399' : '#38BDF8';
+        ctx.fillRect(cx - 12, st.y + 10, 24, 30);
+      }
+
+      // Floating Label / Status Tag above Station
+      ctx.font = '8px "Press Start 2P", monospace';
+      ctx.textAlign = 'center';
+      if (st.solved) {
+        ctx.fillStyle = '#34D399';
+        ctx.fillText('[TERBUKA]', cx, st.y - 8);
+      } else if (isHighlighted) {
+        ctx.fillStyle = '#FBBF24';
+        ctx.fillText('[!] PERIKSA', cx, st.y - 10);
+      } else {
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillText(`#${st.id + 1}`, cx, st.y - 8);
+      }
+    }
+
+    function drawPlayer() {
+      const bob = Math.sin(player.walkCycle) * 2.5;
+      const x = player.x;
+      const y = player.y + bob;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(player.x, player.y + 13, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Detective Coat / Jacket
+      ctx.fillStyle = '#0284C7';
+      ctx.fillRect(x - 11, y - 4, 22, 16);
+
+      // Head
+      ctx.fillStyle = '#FDE68A';
+      ctx.fillRect(x - 9, y - 18, 18, 14);
+
+      // Detective Cap
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(x - 10, y - 22, 20, 6);
+
+      // Glowing Flashlight held in hand
+      const lx = x + player.facingX * 14;
+      const ly = y + player.facingY * 14;
+      ctx.fillStyle = '#FEF08A';
+      ctx.beginPath();
+      ctx.arc(lx, ly, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawRoomLighting() {
+      // Create atmospheric darkness with a bright flashlight circle around the player
+      // plus subtle emergency light glows around the 5 stations and exit door
+      ctx.save();
+      const grad = ctx.createRadialGradient(
+        player.x + player.facingX * 28,
+        player.y + player.facingY * 28,
+        65,
+        player.x,
+        player.y,
+        290
+      );
+      grad.addColorStop(0, 'rgba(3, 6, 14, 0.0)');
+      grad.addColorStop(0.55, 'rgba(3, 6, 14, 0.42)');
+      grad.addColorStop(1, 'rgba(3, 6, 14, 0.78)');
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, ROOM_W, ROOM_H);
+      ctx.restore();
+    }
+
+    function drawHUD(W) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 11, 20, 0.9)';
+      ctx.fillRect(0, 0, W, 62);
+      ctx.fillStyle = '#38BDF8';
+      ctx.fillRect(0, 60, W, 2);
+
+      ctx.font = '10px "Press Start 2P", monospace';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+
+      const drawTxt = (txt, x, y, col = '#FFFFFF') => {
+        ctx.fillStyle = '#000000';
+        ctx.fillText(txt, x + 2, y + 2);
+        ctx.fillStyle = col;
+        ctx.fillText(txt, x, y);
+      };
+
+      // 1. COUNTDOWN TIMER
+      const urgent = state.timeLeft <= 45;
+      const timerCol = urgent ? (state.animFrame % 2 === 0 ? '#EF4444' : '#FBBF24') : '#38BDF8';
+      drawTxt('WAKTU', 14, 10, '#94A3B8');
+      drawTxt(formatTime(state.timeLeft), 14, 28, timerCol);
+
+      // 2. SEGEL TERBUKA (0/5)
+      const sealX = Math.max(105, W * 0.30);
+      drawTxt('SEGEL', sealX, 10, '#94A3B8');
+      drawTxt(`${state.solvedCount}/5`, sealX, 28, state.solvedCount === 5 ? '#34D399' : '#FBBF24');
+
+      // 3. SKOR
+      const scoreX = Math.max(195, W * 0.56);
+      drawTxt('SKOR', scoreX, 10, '#94A3B8');
+      drawTxt(String(state.score).padStart(5, '0'), scoreX, 28, '#FFFFFF');
+
+      ctx.restore();
+    }
+
+    function drawBanner(W, msg) {
+      ctx.save();
+      ctx.font = '9px "Press Start 2P", monospace';
+      const textW = ctx.measureText(msg).width;
+      const boxW = Math.min(W - 20, textW + 24);
+      const boxX = (W - boxW) / 2;
+      const boxY = 72;
+
+      ctx.fillStyle = 'rgba(11, 17, 30, 0.92)';
+      ctx.fillRect(boxX, boxY, boxW, 26);
+      ctx.strokeStyle = '#EF4444';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxW, 26);
+
+      ctx.fillStyle = '#FBBF24';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(msg, W / 2, boxY + 13);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 8. KEYBOARD, TOUCH D-PAD & CANVAS TAP CONTROLS
+    // =========================================================================
+    window.addEventListener('keydown', (e) => {
+      if (state.mode === 'QUIZ') {
+        const keyMap = { '1': 0, 'a': 0, 'A': 0, '2': 1, 'b': 1, 'B': 1, '3': 2, 'c': 2, 'C': 2, '4': 3, 'd': 3, 'D': 3 };
+        if (e.key in keyMap && state.selectedOptionIdx === null) {
+          submitPuzzleAnswer(keyMap[e.key]);
+        } else if ((e.key === 'Enter' || e.key === ' ') && state.selectedOptionIdx !== null) {
+          e.preventDefault();
+          closePuzzleModal();
+        }
+        return;
+      }
+
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = true;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = true;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
+        e.preventDefault();
+        triggerInteract();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') keys.down = false;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    });
+
+    // Canvas Tap / Click to Walk or Inspect Station Directly
+    canvas.addEventListener('pointerdown', (e) => {
+      if (state.mode !== 'EXPLORE') return;
+      sfx.init();
+      const pt = screenToRoom(e.clientX, e.clientY);
+
+      // Check if player tapped directly on a station
+      for (const st of stations) {
+        if (pt.x >= st.x - 14 && pt.x <= st.x + st.w + 14 &&
+            pt.y >= st.y - 14 && pt.y <= st.y + st.h + 14) {
+          const cx = st.x + st.w / 2;
+          const cy = st.y + st.h / 2;
+          if (Math.hypot(player.x - cx, player.y - cy) < 86) {
+            triggerInteract();
+          } else {
+            // Walk close to the front/side of that station
+            player.targetPoint = {
+              x: cx < 450 ? st.x + st.w + 26 : st.x - 26,
+              y: cy
+            };
+          }
+          return;
+        }
+      }
+
+      // Check if player tapped Exit Door
+      if (pt.x >= exitDoor.x - 10 && pt.x <= exitDoor.x + exitDoor.w + 10 &&
+          pt.y <= WALL_T + 20) {
+        const doorCx = exitDoor.x + exitDoor.w / 2;
+        if (Math.hypot(player.x - doorCx, player.y - (WALL_T + 20)) < 78) {
+          triggerInteract();
+        } else {
+          player.targetPoint = { x: doorCx, y: WALL_T + 24 };
+        }
+        return;
+      }
+
+      // Otherwise walk to clicked floor coordinate
+      if (pt.x > WALL_T && pt.x < ROOM_W - WALL_T &&
+          pt.y > WALL_T && pt.y < ROOM_H - WALL_T) {
+        player.targetPoint = { x: pt.x, y: pt.y };
+      }
+    });
+
+    function bindDpadBtn(id, keyName) {
+      const el = document.getElementById(id);
+      const press = (e) => {
+        e.preventDefault();
+        el.classList.add('pressed');
+        sfx.init();
+        keys[keyName] = true;
+      };
+      const release = (e) => {
+        e.preventDefault();
+        el.classList.remove('pressed');
+        keys[keyName] = false;
+      };
+
+      el.addEventListener('touchstart', press, { passive: false });
+      el.addEventListener('touchend', release, { passive: false });
+      el.addEventListener('touchcancel', release, { passive: false });
+      el.addEventListener('mousedown', press);
+      el.addEventListener('mouseup', release);
+      el.addEventListener('mouseleave', release);
+    }
+
+    bindDpadBtn('btn-up', 'up');
+    bindDpadBtn('btn-down', 'down');
+    bindDpadBtn('btn-left', 'left');
+    bindDpadBtn('btn-right', 'right');
+
+    const interactBtn = document.getElementById('btn-interact');
+    interactBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      interactBtn.classList.add('pressed');
+      sfx.init();
+      triggerInteract();
+    }, { passive: false });
+    interactBtn.addEventListener('touchend', (e) => {
+      e.preventDefault();
+      interactBtn.classList.remove('pressed');
+    }, { passive: false });
+    interactBtn.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      sfx.init();
+      triggerInteract();
+    });
+
+    // Modal & Utility Buttons
+    document.getElementById('btn-start-game').addEventListener('click', () => {
+      sfx.init();
+      sfx.terminalOpen();
+      resetGame();
+    });
+
+    document.getElementById('btn-quiz-continue').addEventListener('click', () => {
+      closePuzzleModal();
+    });
+
+    document.getElementById('btn-retry-game').addEventListener('click', () => {
+      sfx.terminalOpen();
+      resetGame();
+    });
+
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      sfx.terminalOpen();
+      resetGame();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      resetGame();
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      sfx.enabled = !sfx.enabled;
+      e.target.textContent = sfx.enabled ? 'SFX: ON' : 'SFX: OFF';
+      if (sfx.enabled) sfx.terminalOpen();
+    });
+
+    // =========================================================================
+    // 9. MAIN ANIMATION LOOP (WINDOW ONLOAD)
+    // =========================================================================
+    let lastTime = 0;
+
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      update(dt);
+      render();
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      initRoomEntities();
+      resizeCanvas();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
